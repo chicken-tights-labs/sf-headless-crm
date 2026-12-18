@@ -46,6 +46,7 @@
 
 - **Issue template:** `.github/ISSUE_TEMPLATE/story.md` — filled in by issue creator
 - **PR template:** `.github/pull_request_template.md` — filled in by implementer
+- **Human story review:** [`docs/qa-story-review.md`](qa-story-review.md) — org URL, click path, merge phrases
 
 Both templates enforce the fields listed in section 5 below.
 
@@ -66,6 +67,7 @@ Both templates enforce the fields listed in section 5 below.
 - **Kanban ID**: e.g., `t_sf_07`
 - **What Changed**: Summary of changes
 - **How it was Verified**: Test results, deploy dry-run, manual checks
+- **Manual test**: Org alias, exact Lightning URL, whether this branch is deployed, and a story checklist. See [`docs/qa-story-review.md`](qa-story-review.md).
 - **Docs Updated**: Links to doc changes
 
 ## 6. VM Environment & Deployment
@@ -205,6 +207,9 @@ both lanes; exceptions need Maria's sign-off.
   / `docs/environment.md`.
 - **Done means PR merged + org deploy + sanity check.** Fill verification
   (tests / dry-run / manual check) before claiming work finished.
+- **Human review uses `docs/qa-story-review.md`.** Every PR and the chat
+  handoff must name the org alias, exact Lightning URL, and story checklist.
+  Do not merge on green CI alone.
 
 ## 12. Documentation Drafts (EPIC-11)
 

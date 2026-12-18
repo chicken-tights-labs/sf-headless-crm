@@ -1,0 +1,49 @@
+---
+description: Every sf-headless-crm PR must include the review org, exact Lightning URL, and a story checklist so a human can validate before merge.
+alwaysApply: true
+---
+
+# PR manual-test handoff (required)
+
+This repo is **one story per PR**. Do not merge until the human confirms manual story tests. Every PR description **and** the chat handoff that asks for that confirmation must include a **Manual test** section with the org alias, exact URL, and click path — not vague “test the org” notes.
+
+**Human playbook:** [`docs/qa-story-review.md`](docs/qa-story-review.md). There is no Vercel Preview. PR CI Playwright does **not** deploy branch Lightning UI.
+
+## Required Manual test block
+
+Use this structure. Adapt the story steps. Keep the org alias and URL explicit.
+
+```markdown
+## Manual test (org)
+
+**How to review:** [`docs/qa-story-review.md`](docs/qa-story-review.md)
+
+### Preferred — review org on this PC
+1. Confirm alias `chickentightslabs`
+2. Deploy this branch first if Lightning or screen Apex changed
+3. `sf org open --target-org chickentightslabs`
+4. Open the Lightning URL below and walk the Story checklist
+
+**Lightning URL:** https://chickentightslabs-dev-ed.develop.lightning.force.com/...
+**Branch deployed to review org?** Yes / No / N/A (docs-only)
+
+### Story checklist
+- [ ] …click-path steps for THIS story only…
+```
+
+## Rules for agents
+
+1. **Always** put the Manual test block in the PR body when creating or updating a PR.
+2. **Always** repeat the org alias, exact Lightning URL, deploy status, and story checklist in the chat message that asks the human to validate. Link `docs/qa-story-review.md`.
+3. Prefer **Windows PowerShell** for local commands.
+4. Confirm the target org alias before any deploy. On this PC the default is `chickentightslabs`. Do not invent aliases. Warn before deploying to this shared Developer Edition org.
+5. Story checklist must be **specific**: URL, app name, tab, button labels, field values, expected UI text.
+6. Never print auth URLs, access tokens, `SFDX_AUTH_URL`, or Playwright `.auth` files.
+7. After the human says `tests confirmed` / `looks good, merge` / `merge it`, then merge. Do not merge on green CI alone.
+8. QA practice: do not sign UAT for the government client. QA pass is Ready for UAT, not Done.
+
+## Related
+
+- QA playbook: `docs/qa-story-review.md`
+- Shared workflow: `docs/WORKFLOW.md`
+- QA practice: `docs/qa-practice/PLAYBOOK.md`

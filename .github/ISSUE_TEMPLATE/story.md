@@ -1,8 +1,8 @@
 ---
 name: Story
 about: A user story with Gherkin acceptance criteria
-title: 'EPICxx-USxx: '
-labels: ['platform:cursor']
+title: "EPICxx-USxx: "
+labels: ["platform:cursor"]
 assignees: []
 ---
 
@@ -31,7 +31,7 @@ Feature: <feature name>
 
 ## How to Verify
 
-<!-- Manual or automated check: deploy to scratch org + run EPIC01_MemberOnboarding_Test -->
+<!-- Manual or automated check. For a human click-through, name the org alias, exact Lightning URL, and the buttons to press. See docs/qa-story-review.md. -->
 
 ## Docs to Update
 

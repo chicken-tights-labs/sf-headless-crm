@@ -23,6 +23,7 @@ Every GitHub comment starts with a role tag: `[QA]`, `[BA1]`, `[BA2]`, `[SA]`, `
 - One story, one branch, one PR.
 - Branch names: `feat/EPICxx-USxx-short-name`, `test/qa-...`, `fix/qa-...`, or `docs/qa-...`.
 - Open a PR. Wait for `validate-and-test`, QA sign-off, and government-client UAT approval. Then squash-merge.
+- Human click-through instructions live in [`docs/qa-story-review.md`](../qa-story-review.md). Every PR Manual test names the org alias and exact Lightning URL.
 - After merge: `git checkout main` and `git pull --ff-only origin main`.
 - No force-push, no `gh pr merge --admin`, no skipped hooks.
 
