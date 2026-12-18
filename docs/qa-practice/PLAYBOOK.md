@@ -75,4 +75,10 @@ The client checks the business outcome. QA does not sign for the client.
 
 ## Local Windows note
 
-On this PC, `npm run test:e2e` currently fails in global setup because Node cannot spawn `sf` (`spawnSync sf ENOENT`). The Salesforce CLI here is `sf.cmd` / `sf.ps1`, not `sf.exe`. #101 is deferred: use the Salesforce CLI in Cursor, and treat GitHub CI as the official Playwright result.
+On this PC, Node cannot `execFile` the Salesforce CLI shims `sf` / `sf.cmd`. Playwright global setup starts the CLI with `cmd.exe /c sf` on Windows and still uses `sf` on Ubuntu CI. Local command:
+
+```powershell
+$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e
+```
+
+GitHub CI remains the official Playwright gate. Do not paste access tokens or auth URLs from a local run.
