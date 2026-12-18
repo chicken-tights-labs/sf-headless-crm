@@ -61,6 +61,12 @@ PR #99 docs-only run: [50213087876](https://github.com/chicken-tights-labs/sf-he
 
 `main` is not currently protected by a green Playwright gate until this is fixed. Do not treat the 2026-10-28 green runs as the live baseline.
 
+## Auth fix
+
+#108 / PR #109 changed Playwright to read the access token from `sf org auth show-access-token`. PR #109 CI: 6 passed, 2 skipped. This playbook branch now includes that fix from `main` (`fd74363`).
+
+#101 is deferred. Official Playwright is GitHub CI. Local Windows `npm run test:e2e` is not the gate.
+
 ## Coverage gaps already known
 
 - US-F001 Playwright still drives Lead New. Gym Manager Home now hosts `epic04LeadRegistrationForm`.

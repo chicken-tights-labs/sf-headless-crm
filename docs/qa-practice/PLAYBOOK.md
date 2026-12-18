@@ -67,8 +67,8 @@ The client checks the business outcome. QA does not sign for the client.
 - Post-merge `deploy.yml` deploys `main` and reruns Playwright. That is the browser proof after release.
 - Parallel PRs share the same org and can collide on test records.
 - A skipped Playwright test is a known gap, not a pass.
-- On 2026-12-18, PR CI login and dry-run succeeded, then Playwright failed with `401 INVALID_AUTH_HEADER`. Tracked in the Sprint 0 defect for CI auth. Do not merge while `validate-and-test` is red.
+- On 2026-12-18, PR CI login and dry-run succeeded, then Playwright failed with `401 INVALID_AUTH_HEADER`. #109 fixed that by reading the token from `sf org auth show-access-token`. Do not merge while `validate-and-test` is red.
 
 ## Local Windows note
 
-On this PC, `npm run test:e2e` currently fails in global setup because Node cannot spawn `sf` (`spawnSync sf ENOENT`). The Salesforce CLI here is `sf.cmd` / `sf.ps1`, not `sf.exe`. CI on Ubuntu still runs the suite. Until that spawn path is fixed, local QA uses CI artifacts plus a headed click-through, and records the local blocker on the issue.
+On this PC, `npm run test:e2e` currently fails in global setup because Node cannot spawn `sf` (`spawnSync sf ENOENT`). The Salesforce CLI here is `sf.cmd` / `sf.ps1`, not `sf.exe`. #101 is deferred: use the Salesforce CLI in Cursor, and treat GitHub CI as the official Playwright result.
