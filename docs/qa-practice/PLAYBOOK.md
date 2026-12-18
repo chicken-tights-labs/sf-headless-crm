@@ -1,0 +1,73 @@
+# QA Lead Practice Playbook
+
+Solo Scrum lab for this repo. You are the QA lead. Cursor plays the other roles on GitHub. Practice labels keep this work separate from open EPIC-06 and EPIC-11 stories.
+
+## Roles
+
+| Role                              | Who                                         | Does                                                                                            | Does not                                 |
+| --------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| QA lead                           | You                                         | Test strategy, AC review, Playwright, QA sign-off, UAT package, defects, release recommendation | Approve UAT for the client               |
+| BA 1                              | Cursor                                      | Front-desk journeys, happy path, business wording                                               | Change Git or merge                      |
+| BA 2                              | Cursor                                      | Trainer and exception paths; may disagree with BA 1                                             | Rewrite AC after a UAT fail just to pass |
+| Solution architect                | Cursor                                      | Objects, fields, FLS, `Boxing_Gym_CRM_Access`                                                   | Sign UAT                                 |
+| Developer                         | Cursor                                      | Feature branch and PR                                                                           | Merge their own untested UI change       |
+| Scrum master                      | Cursor                                      | Sprint goal, Ready/Done, blockers, ceremony notes                                               | Write code, change AC, or sign UAT       |
+| Product owner / government client | You walk UAT; Cursor writes `[PO]` comments | Approve or reject UAT; only this role releases toward production                                | Debug Playwright logs                    |
+
+Every GitHub comment starts with a role tag: `[QA]`, `[BA1]`, `[BA2]`, `[SA]`, `[DEV]`, `[SM]`, `[PO]`.
+
+## Git
+
+- Never commit or push on `main`.
+- Start from a fresh `main`.
+- One story, one branch, one PR.
+- Branch names: `feat/EPICxx-USxx-short-name`, `test/qa-...`, `fix/qa-...`, or `docs/qa-...`.
+- Open a PR. Wait for `validate-and-test`, QA sign-off, and government-client UAT approval. Then squash-merge.
+- After merge: `git checkout main` and `git pull --ff-only origin main`.
+- No force-push, no `gh pr merge --admin`, no skipped hooks.
+
+## Story states
+
+`In QA` → `Ready for UAT` → `In UAT` → `UAT Approved` → `Released`
+
+A failed UAT returns to `In QA`. QA pass means Ready for UAT, not Done. Client approval means Ready for Release. In this lab, release is squash-merge to `main` plus the post-merge deploy. Do not deploy to a Salesforce production org unless one is later confirmed.
+
+## Definition of Ready
+
+- User story and Gherkin AC are on the GitHub issue.
+- Happy path and at least one negative path are written.
+- Named seed data is identified.
+- Architect confirmed objects, fields, and permissions.
+- QA confirmed the story is testable in the org.
+
+## Definition of Done
+
+- `validate-and-test` is green, including Playwright.
+- QA posted pass/fail against each AC and handed the story to the product owner.
+- The government client walked UAT and approved every acceptance criterion.
+- PR squash-merged to `main` only after that approval.
+- Post-merge deploy and Playwright regression are green.
+- Defects have a regression test, or a written reason they stay manual.
+
+## UAT handoff package
+
+When QA passes, post this on the issue and move the story to Ready for UAT:
+
+1. UAT script (10-15 minutes, exact URL, named records, one checkbox per AC). Use the template in `docs/acceptance-and-review.md`.
+2. Exact Lightning URL.
+3. Named seed records. Do not tell the client to pick any record.
+4. Known limitations.
+5. QA evidence: Playwright result, CI link, and org alias.
+
+The client checks the business outcome. QA does not sign for the client.
+
+## CI facts a QA lead must not forget
+
+- PR CI dry-runs metadata, then runs Playwright against the already-deployed org. A green PR Playwright run is a regression check of `main`. It does not prove a Lightning change on the branch.
+- Post-merge `deploy.yml` deploys `main` and reruns Playwright. That is the browser proof after release.
+- Parallel PRs share the same org and can collide on test records.
+- A skipped Playwright test is a known gap, not a pass.
+
+## Local Windows note
+
+On this PC, `npm run test:e2e` currently fails in global setup because Node cannot spawn `sf` (`spawnSync sf ENOENT`). The Salesforce CLI here is `sf.cmd` / `sf.ps1`, not `sf.exe`. CI on Ubuntu still runs the suite. Until that spawn path is fixed, local QA uses CI artifacts plus a headed click-through, and records the local blocker on the issue.
