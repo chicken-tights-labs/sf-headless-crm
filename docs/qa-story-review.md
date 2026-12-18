@@ -13,7 +13,7 @@ This is the Salesforce version of the rudis-ops `docs/qa-story-review.md` playbo
 ```text
 GitHub issue (one story)
   → feature branch + PR (one PR)
-    → CI green (lint, Jest, dry-run, Playwright against the already-deployed org)
+    → CI green (`validate-and-test`; Salesforce PRs also dry-run and Playwright)
     → branch UI deployed to the review org (required for Lightning changes)
       → YOU: Manual test on this PR only
         → chat: "tests confirmed" / "looks good, merge" / "merge it"
@@ -31,6 +31,16 @@ GitHub issue (one story)
 ## Where to open the app
 
 There is **no per-PR Salesforce Preview URL**. PR CI does not deploy the branch UI. A green Playwright run on the PR is a regression check of whatever is already in the org.
+
+CI classifies each PR before spending org time:
+
+| Lane           | What changed                                             | PR CI                                         | After merge                         |
+| -------------- | -------------------------------------------------------- | --------------------------------------------- | ----------------------------------- |
+| **docs**       | Docs and process files only                              | Lint + Jest. No org login                     | No deploy                           |
+| **automation** | `playwright/` files, optionally plus docs                | Lint + Jest + Playwright. No metadata dry-run | Playwright only. No metadata deploy |
+| **salesforce** | `force-app`, workflows, package files, or any other path | Dry-run + `RunRelevantTests` + Playwright     | Deploy + smoke check + Playwright   |
+
+A skipped org job on a docs PR is expected. A skipped org job on a Salesforce PR is a failure.
 
 ### 1) Preferred — review org on this PC
 

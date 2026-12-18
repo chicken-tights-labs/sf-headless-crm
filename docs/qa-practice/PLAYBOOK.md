@@ -43,11 +43,11 @@ A failed UAT returns to `In QA`. QA pass means Ready for UAT, not Done. Client a
 
 ## Definition of Done
 
-- `validate-and-test` is green, including Playwright.
+- `validate-and-test` is green. Salesforce PRs include the dry-run and Playwright. Docs-only PRs skip those org jobs on purpose.
 - QA posted pass/fail against each AC and handed the story to the product owner.
 - The government client walked UAT and approved every acceptance criterion.
 - PR squash-merged to `main` only after that approval.
-- Post-merge deploy and Playwright regression are green.
+- Post-merge checks match the lane: Salesforce merges deploy and rerun Playwright; docs-only merges skip deploy; Playwright-only merges rerun Playwright without a metadata deploy.
 - Defects have a regression test, or a written reason they stay manual.
 
 ## UAT handoff package
@@ -64,8 +64,11 @@ The client checks the business outcome. QA does not sign for the client.
 
 ## CI facts a QA lead must not forget
 
-- PR CI dry-runs metadata, then runs Playwright against the already-deployed org. A green PR Playwright run is a regression check of `main`. It does not prove a Lightning change on the branch.
-- Post-merge `deploy.yml` deploys `main` and reruns Playwright. That is the browser proof after release.
+- CI classifies the diff as `docs`, `automation`, or `salesforce`. Only the Salesforce lane dry-runs `force-app`.
+- Salesforce PR CI dry-runs metadata, then runs Playwright against the already-deployed org. A green PR Playwright run is a regression check of `main`. It does not prove a Lightning change on the branch.
+- Automation-only PRs run Playwright and skip the metadata dry-run.
+- Docs-only PRs skip org login, dry-run, and Playwright.
+- Post-merge `deploy.yml` deploys `main` and reruns Playwright for Salesforce changes. That is the browser proof after release. Docs-only merges skip that workflow's org jobs.
 - Parallel PRs share the same org and can collide on test records.
 - A skipped Playwright test is a known gap, not a pass.
 - On 2026-12-18, PR CI login and dry-run succeeded, then Playwright failed with `401 INVALID_AUTH_HEADER`. #109 fixed that by reading the token from `sf org auth show-access-token`. Do not merge while `validate-and-test` is red.

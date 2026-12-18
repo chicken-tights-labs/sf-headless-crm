@@ -47,6 +47,7 @@
 - **Issue template:** `.github/ISSUE_TEMPLATE/story.md` — filled in by issue creator
 - **PR template:** `.github/pull_request_template.md` — filled in by implementer
 - **Human story review:** [`docs/qa-story-review.md`](qa-story-review.md) — org URL, click path, merge phrases
+- **CI lanes:** `scripts/ci/classify-lane.mjs` marks a PR `docs`, `automation`, or `salesforce`. Docs-only skips org validation and post-merge deploy. Automation-only runs Playwright and skips the metadata dry-run. Salesforce and CI changes keep the full gate. `validate-and-test` still reports on every PR.
 
 Both templates enforce the fields listed in section 5 below.
 
@@ -205,8 +206,9 @@ both lanes; exceptions need Maria's sign-off.
 - **Secrets never leave the VM.** No auth URLs, tokens, passwords, keys, or
   Playwright `.auth` in chat, logs, or git. Point at `docs/CI_CD_SECRETS.md`
   / `docs/environment.md`.
-- **Done means PR merged + org deploy + sanity check.** Fill verification
-  (tests / dry-run / manual check) before claiming work finished.
+- **Done means PR merged + org deploy + sanity check** for Salesforce changes.
+  Docs-only merges skip deploy. Fill verification (tests / dry-run / manual
+  check) before claiming work finished.
 - **Human review uses `docs/qa-story-review.md`.** Every PR and the chat
   handoff must name the org alias, exact Lightning URL, and story checklist.
   Do not merge on green CI alone.

@@ -75,9 +75,13 @@ When a test fails after metadata deploys, check these first:
 
 ## 4. Other checks in the same PR run
 
-- `lint-and-unit-test` (ESLint + Jest) runs first and gates the org job. LWC changes must pass both.
-- The same `validate-salesforce` job then runs the Playwright suite against the dev org, which is shared. Parallel PRs can collide on test records.
-- `validate-and-test` is only a shim that reports the required check name. If it is red, open the two jobs it depends on; the shim shows no detail.
+- `classify-changes` reads the PR diff and picks `docs`, `automation`, or `salesforce`. Unknown or empty diffs fail closed to `salesforce`.
+- `lint-and-unit-test` (ESLint, Jest, and classifier tests) runs on every PR and gates the org jobs. LWC changes must pass lint and Jest.
+- `validate-salesforce` runs only on the Salesforce lane. It dry-runs metadata, then runs Playwright against the shared dev org. Parallel PRs can collide on test records.
+- `playwright-e2e` runs only on the automation lane. It skips the metadata dry-run.
+- Docs-only PRs skip both org jobs. That skip is a pass only when the classifier said `docs`.
+- `validate-and-test` is only a shim that reports the required check name. If it is red, open the jobs it depends on; the shim shows no detail.
+- Do not path-filter the whole workflow. A skipped required check stays pending and blocks merge.
 - `RunRelevantTests` only runs tests that cover the deployed components. A test class that does not reference changed code may not run, so a "pass" does not prove untouched areas still work. The post-merge deploy also uses `RunRelevantTests`.
 
 ## 4b. Running the Apex tests locally in a scratch org
@@ -100,5 +104,5 @@ Gotchas: `-d` is `--set-default`, not duration (use `--duration-days`/`-y`). The
 
 1. Read the **Component Failures** section of the log before the test summary.
 2. Confirm the test summary total is greater than 0 and covers the new test classes.
-3. Confirm Playwright ran.
-4. After merge: deploy workflow green, then the manual sanity check from `docs/WORKFLOW.md` section 7.
+3. Confirm the CI lane matches the diff. Salesforce and automation lanes must run Playwright. Docs lane must skip org jobs.
+4. After merge: Salesforce changes need a green deploy workflow, then the manual sanity check from `docs/WORKFLOW.md` section 7. Docs-only merges skip deploy.

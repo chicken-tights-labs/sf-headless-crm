@@ -18,7 +18,8 @@ Prove staff journeys in the Boxing Gym CRM Lightning app, keep `main` releasable
 | Story E2E        | Playwright story specs                                | Critical staff click-path plus Salesforce field values | QA                             |
 | QA click-through | Headed browser on the org that has the change         | Screen the PR actually changed                         | QA                             |
 | UAT              | Client script                                         | Business acceptance                                    | Government client              |
-| Regression       | Playwright after merge/deploy                         | Previously shipped stories still work                  | QA                             |
+| Regression       | Playwright after Salesforce merge/deploy              | Previously shipped stories still work                  | QA                             |
+| CI lane          | `scripts/ci/classify-lane.mjs`                        | Docs and Playwright-only diffs skip unneeded org work  | Developer, QA reviews          |
 
 ## In scope for Sprint 0 / Sprint 1
 

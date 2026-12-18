@@ -20,7 +20,39 @@ env:
   SF_PACKAGE_DIR: force-app
 
 jobs:
+  classify-changes:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      lane: ${{ steps.classify.outputs.lane }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Classify changed files
+        id: classify
+        run: |
+          node scripts/ci/classify-lane.mjs \
+            --base "${{ github.event.before }}" \
+            --head "${{ github.sha }}"
+
   deploy-to-dev-org:
+    needs: classify-changes
+    # Manual re-runs always deploy. Docs-only merges skip the org. Automation
+    # merges skip metadata deploy and use the Playwright-only job below.
+    if: >
+      always() &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (needs.classify-changes.result == 'success' && needs.classify-changes.outputs.lane == 'salesforce')
+      )
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -87,6 +119,51 @@ jobs:
       # on PRs, so a deploy that breaks a previously-merged story is caught
       # even though gate 2 already passed on its own PR. Same frontdoor-session
       # auth as ci.yml; no password or security token involved.
+      - name: Run Playwright E2E regression suite
+        env:
+          SF_TARGET_ORG: dev-org
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-post-deploy
+          path: playwright/playwright-report/
+          retention-days: 14
+
+  playwright-after-automation-merge:
+    needs: classify-changes
+    if: needs.classify-changes.result == 'success' && needs.classify-changes.outputs.lane == 'automation'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Require SFDX_AUTH_URL
+        run: |
+          if [ -z "${{ secrets.SFDX_AUTH_URL }}" ]; then
+            echo "::error::SFDX_AUTH_URL secret is not set. Cannot authenticate to the dev org, so Playwright cannot run."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Salesforce CLI
+        run: npm install -g @salesforce/cli
+
+      - name: Authenticate to Dev Org
+        run: |
+          echo "${{ secrets.SFDX_AUTH_URL }}" > ./auth.txt
+          sf org login sfdx-url -f ./auth.txt -a dev-org -s
+          rm -f ./auth.txt
+
+      - name: Install npm dependencies
+        run: npm ci
+
       - name: Run Playwright E2E regression suite
         env:
           SF_TARGET_ORG: dev-org
