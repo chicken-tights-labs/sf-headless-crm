@@ -18,9 +18,11 @@ Error: Could not resolve a Salesforce session via the "sf" CLI (chickentightslab
 spawnSync sf ENOENT
 ```
 
-Cause: Node `execFileSync('sf')` cannot start the Windows Salesforce CLI shims (`sf.cmd`, `sf.ps1`). PowerShell can run `sf org display --target-org chickentightslabs`.
+Cause: Node `execFileSync('sf')` cannot start the Windows Salesforce CLI shims (`sf.cmd`, `sf.ps1`). PowerShell can run `sf org display --target-org chickentightslabs`. `#101` starts the CLI with `cmd.exe /c sf` on Windows. Direct `sf.cmd` still fails with `EINVAL`.
 
-This is a local QA environment defect. It is not evidence that the org suite is red.
+This was a local QA environment defect. It is not evidence that the org suite is red.
+
+Retest after `#101`: `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e` got past global setup. Result: 6 passed, 2 skipped.
 
 ## CI evidence for the same SHA
 
@@ -65,7 +67,7 @@ PR #99 docs-only run: [50213087876](https://github.com/chicken-tights-labs/sf-he
 
 #108 / PR #109 changed Playwright to read the access token from `sf org auth show-access-token`. PR #109 CI: 6 passed, 2 skipped. This playbook branch now includes that fix from `main` (`fd74363`).
 
-#101 is deferred. Official Playwright is GitHub CI. Local Windows `npm run test:e2e` is not the gate.
+#101 starts the Salesforce CLI on Windows so local `npm run test:e2e` can get past global setup. Official Playwright is still GitHub CI.
 
 ## Home walk-in errors, 2026-12-18
 

@@ -45,21 +45,43 @@ function parseCliJson(raw: string, commandLabel: string): CliJson {
   return JSON.parse(stripped.slice(jsonStart)) as CliJson;
 }
 
+function runSfCli(args: string[]): string {
+  // Node cannot execFile the Windows npm shims (`sf`, `sf.cmd`). `sf.cmd`
+  // fails with EINVAL. Start the CLI through cmd.exe on win32 only.
+  // Ubuntu CI still execs the real `sf` binary.
+  if (process.platform === 'win32') {
+    return execFileSync('cmd.exe', ['/d', '/s', '/c', 'sf', ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  }
+  return execFileSync('sf', args, {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
 function runSfJson(args: string[], commandLabel: string): CliJson {
   const targetOrg = process.env.SF_TARGET_ORG ?? 'default org';
   let raw: string;
   try {
-    raw = execFileSync('sf', args, {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    raw = runSfCli(args);
   } catch (err) {
+    const detail = (err as Error).message;
+    const cliMissing = /ENOENT|EINVAL|not recognized|not found/i.test(detail);
+    if (cliMissing) {
+      throw new Error(
+        `Could not start the Salesforce CLI for ${targetOrg}. ` +
+          'Install the Salesforce CLI and make sure `sf` is on PATH. ' +
+          'On Windows, Playwright starts the CLI with `cmd.exe /c sf`.\n' +
+          detail
+      );
+    }
     throw new Error(
       `Could not resolve a Salesforce session via the "sf" CLI (${targetOrg}). ` +
-        `Locally: run "sf org login web --alias partner-dev --set-default" first. ` +
-        `In CI: authenticate with SFDX_AUTH_URL and set SF_TARGET_ORG before running tests.\n${
-          (err as Error).message
-        }`
+        'Authenticate the target org with the Salesforce CLI first. ' +
+        'In CI: authenticate with SFDX_AUTH_URL and set SF_TARGET_ORG before running tests.\n' +
+        detail
     );
   }
   return parseCliJson(raw, commandLabel);
