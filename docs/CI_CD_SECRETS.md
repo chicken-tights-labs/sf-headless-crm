@@ -19,8 +19,8 @@ gh secret set SFDX_AUTH_URL < <(sf org auth show-sfdx-auth-url --target-org chic
 
 ## Workflow Overview
 
-1. **`ci.yml`** — Runs on every PR: authenticates with `SFDX_AUTH_URL`, performs a check-only deploy with `RunRelevantTests` to validate metadata and run only tests relevant to the deployed code. This avoids tripping on pre-existing org-only test classes (e.g., `DataManager_QuotaTest`) that depend on org-specific Documents not in the source repo. Failing tests or deployment errors will block the PR.
-2. **`deploy.yml`** — Manual trigger (`workflow_dispatch`) after PR review sign-off: deploys to the Dev Org with `RunRelevantTests`, then a post-deploy SOQL sanity check
+1. **`ci.yml`** — Runs on every PR. It classifies the diff first. Salesforce or CI changes authenticate with `SFDX_AUTH_URL`, perform a check-only deploy with `RunRelevantTests`, then run Playwright. Automation-only PRs run Playwright and skip the dry-run. Docs-only PRs skip org login. `RunRelevantTests` avoids tripping on pre-existing org-only test classes (e.g., `DataManager_QuotaTest`) that depend on org-specific Documents not in the source repo. Failing tests or deployment errors will block the PR.
+2. **`deploy.yml`** — Runs on push to `main`, and on manual `workflow_dispatch`. Salesforce merges deploy to the Dev Org with `RunRelevantTests`, then a post-deploy SOQL sanity check and Playwright. Docs-only merges skip the org. Automation-only merges rerun Playwright without a metadata deploy.
 
 ## What We Chose (and why) — Option C
 

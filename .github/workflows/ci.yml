@@ -8,6 +8,32 @@ env:
   SF_PACKAGE_DIR: force-app
 
 jobs:
+  # Path filters on the workflow itself would skip this file entirely, and the
+  # required check validate-and-test would stay pending. Classify inside the
+  # workflow instead, then skip only the org jobs that the lane does not need.
+  classify-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      lane: ${{ steps.classify.outputs.lane }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Classify changed files
+        id: classify
+        run: |
+          node scripts/ci/classify-lane.mjs \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --three-dot
+
   # Cheapest checks first: lint + LWC unit tests run on every PR, no org
   # round-trip and no secrets required. This job can never be silently
   # skipped — a failure here blocks the PR.
@@ -20,11 +46,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
+          node-version: "22"
+          cache: "npm"
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Classifier unit tests
+        run: npm run test:ci-lane
 
       - name: Lint (ESLint)
         run: npm run lint
@@ -32,10 +61,11 @@ jobs:
       - name: Unit tests (Jest)
         run: npm test
 
-  # Org round-trip: only runs after lint/tests pass. A missing SFDX_AUTH_URL
+  # Org round-trip for Salesforce or CI changes. A missing SFDX_AUTH_URL
   # fails this job loudly instead of silently skipping validation.
   validate-salesforce:
-    needs: lint-and-unit-test
+    needs: [classify-changes, lint-and-unit-test]
+    if: needs.classify-changes.outputs.lane == 'salesforce'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -108,6 +138,53 @@ jobs:
           path: playwright/playwright-report/
           retention-days: 14
 
+  # Playwright-only PRs still need a browser check of the already-deployed org.
+  # They skip the metadata dry-run because the change cannot alter force-app.
+  playwright-e2e:
+    needs: [classify-changes, lint-and-unit-test]
+    if: needs.classify-changes.outputs.lane == 'automation'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Require SFDX_AUTH_URL
+        run: |
+          if [ -z "${{ secrets.SFDX_AUTH_URL }}" ]; then
+            echo "::error::SFDX_AUTH_URL secret is not set. CI cannot authenticate to the dev org, so Playwright cannot run. Configure the SFDX_AUTH_URL repository secret (see docs/CI_CD_SECRETS.md) and re-run."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Salesforce CLI
+        run: npm install -g @salesforce/cli
+
+      - name: Authenticate to Dev Org
+        run: |
+          echo "${{ secrets.SFDX_AUTH_URL }}" > ./auth.txt
+          sf org login sfdx-url -f ./auth.txt -a ci-org -s
+          rm -f ./auth.txt
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Run Playwright E2E smoke suite
+        env:
+          SF_TARGET_ORG: ci-org
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright/playwright-report/
+          retention-days: 14
+
   # DO NOT DELETE without updating branch protection.
   #
   # Branch protection on `main` requires a status check named literally
@@ -120,18 +197,62 @@ jobs:
   # This shim re-reports the required context name. It must use
   # `if: always()`: a *skipped* job's required check also stays pending
   # forever, so the shim has to run and decide, not be skipped.
+  #
+  # Docs-only PRs skip both org jobs. Automation-only PRs skip the dry-run
+  # and run playwright-e2e. Salesforce PRs keep validate-salesforce.
   validate-and-test:
-    needs: [lint-and-unit-test, validate-salesforce]
+    needs:
+      [
+        classify-changes,
+        lint-and-unit-test,
+        validate-salesforce,
+        playwright-e2e
+      ]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Gate on upstream job results
         run: |
-          echo "lint-and-unit-test : ${{ needs.lint-and-unit-test.result }}"
-          echo "validate-salesforce: ${{ needs.validate-salesforce.result }}"
-          if [ "${{ needs.lint-and-unit-test.result }}" != "success" ] || \
-             [ "${{ needs.validate-salesforce.result }}" != "success" ]; then
-            echo "::error::Upstream CI jobs did not all succeed — blocking merge."
+          set -euo pipefail
+          classify="${{ needs.classify-changes.result }}"
+          lane="${{ needs.classify-changes.outputs.lane }}"
+          lint="${{ needs.lint-and-unit-test.result }}"
+          salesforce="${{ needs.validate-salesforce.result }}"
+          playwright="${{ needs.playwright-e2e.result }}"
+
+          echo "classify-changes   : ${classify} (lane=${lane})"
+          echo "lint-and-unit-test : ${lint}"
+          echo "validate-salesforce: ${salesforce}"
+          echo "playwright-e2e     : ${playwright}"
+
+          if [ "${classify}" != "success" ] || [ "${lint}" != "success" ]; then
+            echo "::error::Classifier or lint/unit tests did not succeed — blocking merge."
             exit 1
           fi
-          echo "All upstream checks passed."
+
+          case "${lane}" in
+            docs)
+              if [ "${salesforce}" != "skipped" ] || [ "${playwright}" != "skipped" ]; then
+                echo "::error::Docs lane must skip Salesforce dry-run and Playwright."
+                exit 1
+              fi
+              ;;
+            automation)
+              if [ "${salesforce}" != "skipped" ] || [ "${playwright}" != "success" ]; then
+                echo "::error::Automation lane must skip the dry-run and pass Playwright."
+                exit 1
+              fi
+              ;;
+            salesforce)
+              if [ "${salesforce}" != "success" ] || [ "${playwright}" != "skipped" ]; then
+                echo "::error::Salesforce lane must pass validate-salesforce and skip the Playwright-only job."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Unknown CI lane '${lane}' — blocking merge."
+              exit 1
+              ;;
+          esac
+
+          echo "All required checks for lane ${lane} passed."
