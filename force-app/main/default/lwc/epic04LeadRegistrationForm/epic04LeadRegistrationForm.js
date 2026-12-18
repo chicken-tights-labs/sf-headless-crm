@@ -6,6 +6,60 @@ export const MSG_NO_LOCATIONS =
   "No active gym locations found. Ask an admin to add one.";
 export const MSG_LOCATIONS_FAILED =
   "Could not load gym locations. Refresh the page and try again.";
+export const MSG_UNKNOWN_ERROR = "Unknown error";
+
+function messagesFromFieldErrors(fieldErrors) {
+  if (!fieldErrors || typeof fieldErrors !== "object") {
+    return [];
+  }
+  return Object.values(fieldErrors)
+    .flat()
+    .map((entry) => entry && entry.message)
+    .filter(Boolean);
+}
+
+function messagesFromList(errors) {
+  if (!Array.isArray(errors)) {
+    return [];
+  }
+  return errors.map((entry) => entry && entry.message).filter(Boolean);
+}
+
+export function reduceLeadError(error) {
+  if (!error) {
+    return MSG_UNKNOWN_ERROR;
+  }
+  if (Array.isArray(error.body)) {
+    const messages = messagesFromList(error.body);
+    return messages.length ? messages.join(", ") : MSG_UNKNOWN_ERROR;
+  }
+
+  const body = error.body;
+  if (body) {
+    const output = body.output || {};
+    const fieldMessages = [
+      ...messagesFromFieldErrors(output.fieldErrors),
+      ...messagesFromFieldErrors(body.fieldErrors)
+    ];
+    if (fieldMessages.length) {
+      return fieldMessages.join(", ");
+    }
+
+    const pageMessages = [
+      ...messagesFromList(output.errors),
+      ...messagesFromList(body.pageErrors)
+    ];
+    if (pageMessages.length) {
+      return pageMessages.join(", ");
+    }
+
+    if (typeof body.message === "string" && body.message) {
+      return body.message;
+    }
+  }
+
+  return error.message || MSG_UNKNOWN_ERROR;
+}
 
 export default class Epic04LeadRegistrationForm extends LightningElement {
   @track firstName = "";
@@ -72,7 +126,7 @@ export default class Epic04LeadRegistrationForm extends LightningElement {
         this.email = "";
       })
       .catch((error) => {
-        this.error = error.body.message;
+        this.error = reduceLeadError(error);
       });
   }
 }

@@ -109,9 +109,11 @@ If the name or gym is missing, the card does not call Apex. If the lead saves an
 
 Success text: `Lead registered successfully! Lead ID: ` plus the new Id. The form then clears First Name, Last Name, Phone, and Email. Franchise Location stays selected for the next walk-in.
 
+If the save fails, the card shows the Salesforce error under the button. Phone must be a 10-digit number or the message is `Please enter a valid 10-digit phone number`. A blank Last Name is rejected with `Required fields are missing: [Last Name]`.
+
 If the list is empty, the card says `No active gym locations found. Ask an admin to add one.` A location must have Status **Active** to appear (US-D004). If the list fails to load, the card says `Could not load gym locations. Refresh the page and try again.`
 
-The saved lead uses Lead Status **Walk-In** and Lead Source **In Person**. Phone must be a 10-digit number or the org validation rule rejects it. A duplicate email is rejected. The controller does not set program interest or a referral code.
+The saved lead uses Lead Status **Walk-In** and Lead Source **In Person**. A duplicate email is rejected. The controller does not set program interest or a referral code.
 
 Creating the lead any other way (including the API in US-D005) with `Referral_Code_Entered__c` set runs **EPIC01 Lead Referral Attribution** before save. A matching member code sets Referred By and Lead Source Referral. An unknown code still saves the lead and writes `Referral code not found — continuing without attribution` on Notes.
 
