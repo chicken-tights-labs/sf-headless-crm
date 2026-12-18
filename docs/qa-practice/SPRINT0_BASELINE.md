@@ -1,0 +1,76 @@
+# Sprint 0 Playwright Baseline
+
+Recorded: 2026-12-17
+`main` SHA: `2fc3831`
+Org alias: `chickentightslabs`
+Org: Chicken Tights Labs, Developer Edition, not a sandbox
+Instance: `https://chickentightslabs-dev-ed.develop.my.salesforce.com`
+Lightning base URL used by Playwright: `https://chickentightslabs-dev-ed.develop.lightning.force.com`
+
+## Local run on this Windows PC
+
+Command: `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e`
+
+Result: **failed in global setup**. Zero tests executed.
+
+```
+Error: Could not resolve a Salesforce session via the "sf" CLI (chickentightslabs).
+spawnSync sf ENOENT
+```
+
+Cause: Node `execFileSync('sf')` cannot start the Windows Salesforce CLI shims (`sf.cmd`, `sf.ps1`). PowerShell can run `sf org display --target-org chickentightslabs`.
+
+This is a local QA environment defect. It is not evidence that the org suite is red.
+
+## CI evidence for the same SHA
+
+PR validation for #91 (`feat/EPIC11-USD005-api-docs`): [run 40624236956](https://github.com/chicken-tights-labs/sf-headless-crm/actions/runs/40624236956)
+
+- 6 passed
+- 2 skipped
+- 0 failed
+
+Post-merge deploy of `2fc3831`: [run 40624651456](https://github.com/chicken-tights-labs/sf-headless-crm/actions/runs/40624651456)
+
+- 6 passed
+- 2 skipped
+- 0 failed
+
+### Passed
+
+1. All 15 custom objects are accessible in Lightning
+2. Franchise_Location__c list view loads
+3. Deployed list views render (Active Members, This Week's Classes)
+4. Waiver_Record__c has Primary_Waiver record type
+5. Member__c has Active_Member record type
+6. US-F001 successful walk-in lead registration on the standard Lead New form
+
+### Skipped
+
+1. Cannot book class without waiver (validation rule)
+2. Franchise isolation works across locations
+
+## CI on 2026-12-18
+
+PR #99 docs-only run: [50213087876](https://github.com/chicken-tights-labs/sf-headless-crm/actions/runs/50213087876)
+
+- Org login succeeded
+- Dry-run deploy succeeded, 310/310
+- Playwright global setup failed: `401 INVALID_AUTH_HEADER` on the first seed query
+- Rerun failed the same way
+
+`main` is not currently protected by a green Playwright gate until this is fixed. Do not treat the 2026-10-28 green runs as the live baseline.
+
+## Auth fix
+
+#108 / PR #109 changed Playwright to read the access token from `sf org auth show-access-token`. PR #109 CI: 6 passed, 2 skipped. This playbook branch now includes that fix from `main` (`fd74363`).
+
+#101 is deferred. Official Playwright is GitHub CI. Local Windows `npm run test:e2e` is not the gate.
+
+## Coverage gaps already known
+
+- US-F001 Playwright still drives Lead New. Gym Manager Home now hosts `epic04LeadRegistrationForm`.
+- Smoke does not open `Promo_Code__c`.
+- Record-type checks can pass without asserting if the Create button is missing.
+- No Playwright for waiver capture, merchandise sale, check-in, or refund.
+- PR Playwright does not deploy branch UI first.
