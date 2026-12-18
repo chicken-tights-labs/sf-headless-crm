@@ -4,9 +4,9 @@
 
 Set in your GitHub repo → Settings → Secrets and variables → Actions:
 
-| Secret Name | Value | How to Get |
-|---|---|---|
-| `SFDX_AUTH_URL` | The `force://` auth URL for the Dev Org | On the VM: `SF_TEMP_SHOW_SECRETS=true sf org display --target-org chickentightslabs --verbose` (the `sfdxAuthUrl` field) |
+| Secret Name     | Value                                   | How to Get                                                                                                                                                                     |
+| --------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SFDX_AUTH_URL` | The `force://` auth URL for the Dev Org | On the VM: `sf org auth show-sfdx-auth-url --target-org chickentightslabs --json` (the `sfdxAuthUrl` field). Do not use `sf org display`; CLI 2.156.8+ always redacts secrets. |
 
 **Why one secret instead of three?** The VM already holds a working OAuth refresh token for the org (`force://...`). CI re-uses it via `sf org login sfdx-url`. No password in GitHub, no security-token reset, no Connected App needed. If the token ever expires or is revoked, regenerate it on the VM and update this one secret.
 
@@ -14,7 +14,7 @@ Set in your GitHub repo → Settings → Secrets and variables → Actions:
 
 ```bash
 # On the VM (auth URL never appears in chat or logs)
-gh secret set SFDX_AUTH_URL < <(SF_TEMP_SHOW_SECRETS=true sf org display --target-org chickentightslabs --verbose --json | python3 -c "import sys,json; print(json.load(sys.stdin)['result']['sfdxAuthUrl'])")
+gh secret set SFDX_AUTH_URL < <(sf org auth show-sfdx-auth-url --target-org chickentightslabs --json | python3 -c "import sys,json; print(json.load(sys.stdin)['result']['sfdxAuthUrl'])")
 ```
 
 ## Workflow Overview
@@ -38,10 +38,10 @@ gh secret set SFDX_AUTH_URL < <(SF_TEMP_SHOW_SECRETS=true sf org display --targe
 
 ## Old Three-Secret Setup (superseded, kept for reference)
 
-| Secret Name | Value |
-|---|---|
-| `SF_USERNAME` | Dev Org username |
-| `SF_PASSWORD` | Dev Org password |
+| Secret Name         | Value                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `SF_USERNAME`       | Dev Org username                                                                    |
+| `SF_PASSWORD`       | Dev Org password                                                                    |
 | `SF_SECURITY_TOKEN` | Security token (reset in Setup → My Personal Information → Reset My Security Token) |
 
 The old `deploy.yml` used username/password auth via `sfdxgithub/salesforce-cli-action` (which doesn't exist — it was never a real GitHub Action) and pointed at `https://test.salesforce.com` (sandbox login URL; the Dev Org uses `login.salesforce.com`). Fixed in PR #2.
