@@ -67,6 +67,14 @@ PR #99 docs-only run: [50213087876](https://github.com/chicken-tights-labs/sf-he
 
 #101 is deferred. Official Playwright is GitHub CI. Local Windows `npm run test:e2e` is not the gate.
 
+## Home walk-in errors, 2026-12-18
+
+QA click-through on Boxing Gym CRM Home found that failed Register Walk-In left the card blank. #110 shows the Salesforce message. After deploying `epic04LeadRegistrationForm` to `chickentightslabs`:
+
+- Phone `555-0199` showed `Please enter a valid 10-digit phone number` and created no lead
+- Blank Last Name showed `Required fields are missing: [Last Name]` and created no lead
+- A valid save still showed `Lead registered successfully! Lead ID: ...`
+
 ## Coverage gaps already known
 
 - US-F001 Playwright still drives Lead New. Gym Manager Home now hosts `epic04LeadRegistrationForm`.

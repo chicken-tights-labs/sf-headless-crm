@@ -1,7 +1,8 @@
 import { createElement } from "lwc";
 import Epic04LeadRegistrationForm, {
   MSG_NO_LOCATIONS,
-  MSG_LOCATIONS_FAILED
+  MSG_LOCATIONS_FAILED,
+  reduceLeadError
 } from "c/epic04LeadRegistrationForm";
 import getActiveLocations from "@salesforce/apex/EPIC04_LeadRegistration_Controller.getActiveLocations";
 import createLead from "@salesforce/apex/EPIC04_LeadRegistration_Controller.createLead";
@@ -137,5 +138,63 @@ describe("c-epic04-lead-registration-form", () => {
     await flushPromises();
 
     expect(errorText(element)).toEqual(["Lead already exists"]);
+  });
+
+  it("shows a field validation error when Apex returns fieldErrors", async () => {
+    createLead.mockRejectedValue({
+      body: {
+        fieldErrors: {
+          Phone__c: [{ message: "Please enter a valid 10-digit phone number" }]
+        },
+        pageErrors: []
+      }
+    });
+    const element = createForm();
+    getActiveLocations.emit(LOCATIONS);
+    await flushPromises();
+
+    element.shadowRoot.querySelector("lightning-button").click();
+    await flushPromises();
+
+    expect(errorText(element)).toEqual([
+      "Please enter a valid 10-digit phone number"
+    ]);
+  });
+
+  it("shows a required-field page error when Last Name is missing", async () => {
+    createLead.mockRejectedValue({
+      body: {
+        output: {
+          errors: [{ message: "Required fields are missing: [Last Name]" }],
+          fieldErrors: {}
+        }
+      }
+    });
+    const element = createForm();
+    getActiveLocations.emit(LOCATIONS);
+    await flushPromises();
+
+    element.shadowRoot.querySelector("lightning-button").click();
+    await flushPromises();
+
+    expect(errorText(element)).toEqual([
+      "Required fields are missing: [Last Name]"
+    ]);
+  });
+
+  it("reads LWC output.fieldErrors from a record error", () => {
+    expect(
+      reduceLeadError({
+        body: {
+          output: {
+            fieldErrors: {
+              Phone__c: [
+                { message: "Please enter a valid 10-digit phone number" }
+              ]
+            }
+          }
+        }
+      })
+    ).toBe("Please enter a valid 10-digit phone number");
   });
 });
