@@ -50,6 +50,17 @@ Post-merge deploy of `2fc3831`: [run 40624651456](https://github.com/chicken-tig
 1. Cannot book class without waiver (validation rule)
 2. Franchise isolation works across locations
 
+## CI on 2026-12-18
+
+PR #99 docs-only run: [50213087876](https://github.com/chicken-tights-labs/sf-headless-crm/actions/runs/50213087876)
+
+- Org login succeeded
+- Dry-run deploy succeeded, 310/310
+- Playwright global setup failed: `401 INVALID_AUTH_HEADER` on the first seed query
+- Rerun failed the same way
+
+`main` is not currently protected by a green Playwright gate until this is fixed. Do not treat the 2026-10-28 green runs as the live baseline.
+
 ## Coverage gaps already known
 
 - US-F001 Playwright still drives Lead New. Gym Manager Home now hosts `epic04LeadRegistrationForm`.

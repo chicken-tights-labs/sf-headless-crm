@@ -67,6 +67,7 @@ The client checks the business outcome. QA does not sign for the client.
 - Post-merge `deploy.yml` deploys `main` and reruns Playwright. That is the browser proof after release.
 - Parallel PRs share the same org and can collide on test records.
 - A skipped Playwright test is a known gap, not a pass.
+- On 2026-12-18, PR CI login and dry-run succeeded, then Playwright failed with `401 INVALID_AUTH_HEADER`. Tracked in the Sprint 0 defect for CI auth. Do not merge while `validate-and-test` is red.
 
 ## Local Windows note
 
