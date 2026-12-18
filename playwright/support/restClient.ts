@@ -30,12 +30,17 @@ export async function sfRequest(
   return res.json();
 }
 
+export async function sfQuery<T = any>(session: SalesforceSession, soql: string): Promise<T[]> {
+  const result = await sfRequest(session, 'GET', `/services/data/${API_VERSION}/query?q=${encodeURIComponent(soql)}`);
+  return (result.records ?? []) as T[];
+}
+
 export async function sfQueryOne<T = any>(
   session: SalesforceSession,
   soql: string
 ): Promise<T | null> {
-  const result = await sfRequest(session, 'GET', `/services/data/${API_VERSION}/query?q=${encodeURIComponent(soql)}`);
-  return result.totalSize > 0 ? (result.records[0] as T) : null;
+  const records = await sfQuery<T>(session, soql);
+  return records[0] ?? null;
 }
 
 export async function sfCreate(
