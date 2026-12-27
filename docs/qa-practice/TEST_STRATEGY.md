@@ -23,8 +23,8 @@ Prove staff journeys in the Boxing Gym CRM Lightning app, keep `main` releasable
 
 ## In scope for Sprint 0 / Sprint 1
 
-- Walk-in lead registration on Gym Manager Home.
-- Waiver capture.
+- Walk-in lead registration on Gym Manager Home. Playwright: `us-f001-lead-registration.spec.ts`.
+- Waiver capture. Playwright: `us-f005-waiver-capture.spec.ts`.
 - Merchandise sale, including oversell rollback.
 - Booking blocked without a signed waiver.
 - Franchise isolation, once multi-location seed data exists.
@@ -38,7 +38,7 @@ Prove staff journeys in the Boxing Gym CRM Lightning app, keep `main` releasable
 
 ## Data
 
-- Playwright seed: `Chicken Tights QA Owner (E2E)` and `Chicken Tights — QA Gym (E2E)`.
+- Playwright seed: `Chicken Tights QA Owner (E2E)`, `Chicken Tights — QA Gym (E2E)`, and `Chicken Tights QA Member (E2E)`.
 - Demo / UAT click-through data is a separate Lexington set. Do not mix the two names in one script.
 - Create records in the UI, assert fields through the REST API, then delete the test record.
 

@@ -61,6 +61,15 @@ export async function sfGetRecord<T = any>(
   return sfRequest(session, 'GET', `/services/data/${API_VERSION}/sobjects/${sobject}/${id}?fields=${fields.join(',')}`);
 }
 
+export async function sfUpdate(
+  session: SalesforceSession,
+  sobject: string,
+  id: string,
+  fields: Record<string, unknown>
+): Promise<void> {
+  await sfRequest(session, 'PATCH', `/services/data/${API_VERSION}/sobjects/${sobject}/${id}`, fields);
+}
+
 export async function sfDelete(
   session: SalesforceSession,
   sobject: string,
