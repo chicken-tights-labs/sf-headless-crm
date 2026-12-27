@@ -87,10 +87,21 @@ Local: `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e`
 
 US-F001 now fills `epic04LeadRegistrationForm` on Boxing Gym CRM Home. Phone is 10 digits (`5550100100`) because `555-0100` fails `Valid_Phone_Format`. Missing Last Name asserts `Required fields are missing: [Last Name]` and no new `Lead__c`.
 
+## Waiver capture Playwright (#105)
+
+New spec: `playwright/tests/us-f005-waiver-capture.spec.ts`.
+Named member: `Chicken Tights QA Member (E2E)` at `Chicken Tights — QA Gym (E2E)`.
+Signature path: Playwright draws on `canvas[data-id="signature-pad"]`. No LWC change.
+Save without a stroke asserts `Ask the visitor to sign on the pad.` and no new Signed `Waiver_Record__c`.
+Happy path asserts `Status__c = Signed` and `Member__c.Waiver_Needed__c = false`.
+
+Official result is the PR CI Playwright run for this story. Local Windows command remains `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e`.
+
 ## Coverage gaps already known
 
 - US-F001 Playwright now drives Gym Manager Home `epic04LeadRegistrationForm` (#102).
+- Waiver capture Playwright is added in #105. Official pass/fail is that PR's CI run.
 - Smoke does not open `Promo_Code__c`.
 - Record-type checks can pass without asserting if the Create button is missing.
-- No Playwright for waiver capture, merchandise sale, check-in, or refund.
+- No Playwright for merchandise sale, check-in, or refund.
 - PR Playwright does not deploy branch UI first.
