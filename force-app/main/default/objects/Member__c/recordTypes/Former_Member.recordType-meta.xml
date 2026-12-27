@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<RecordType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Former_Member</fullName>
+    <active>true</active>
+    <label>Former Member</label>
+    <description>Member who is no longer current.</description>
+</RecordType>

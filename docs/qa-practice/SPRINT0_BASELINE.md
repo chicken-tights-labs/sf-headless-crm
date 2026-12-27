@@ -101,24 +101,39 @@ Official result is the PR CI Playwright run for this story. Local Windows comman
 
 Local: `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e` on 2026-12-27, branch `test/qa-104-tighten-smoke`.
 
+First local run, before record types existed:
+
 - 8 passed
 - 2 failed
 - 2 skipped
 
 `Promo_Code__c` list view opened. Live title: `Recently Viewed | Promo Codes | Salesforce`. Header: `Promo Codes` / `Recently Viewed`.
 
-The two record-type smoke tests now fail instead of passing when the UI is missing:
+The two record-type smoke tests failed instead of passing when the UI was missing:
 
-- `Waiver_Record__c has Primary_Waiver record type` — New opens `New Waiver Record`. `Primary Waiver` is not shown.
-- `Member__c has Active_Member record type` — New opens `New Member`. `Active Member` is not shown.
+- `Waiver_Record__c has Primary_Waiver record type` — New opened `New Waiver Record`. `Primary Waiver` was not shown.
+- `Member__c has Active_Member record type` — New opened `New Member`. `Active Member` was not shown.
 
-SOQL on `chickentightslabs` found no `RecordType` rows for `Waiver_Record__c` or `Member__c`. `Member__c` has no `RecordTypeId` field. Those types are named in the README and are not in `force-app`. Official CI for this story is expected to stay red until the missing record types are deployed.
+After #119 deployed the record types, PR #120 CI rerun passed Playwright and `validate-and-test`.
+
+## Member and Waiver Record record types (#119)
+
+Deployed to `chickentightslabs` on 2026-12-27 from branch `feat/qa-119-member-waiver-record-types`.
+
+Record types now in source and in the org:
+
+- `Member__c`: Prospect, Active Member, Former Member
+- `Waiver_Record__c`: Primary Waiver, Guardian Consent
+
+`Boxing_Gym_CRM_Access` grants those five types. Lightning **New** now shows a record-type picker. Local tightened checks: Waiver **New** shows `Primary Waiver`; Member **New** shows `Active Member`.
+
+API inserts without `RecordTypeId` still succeed. Existing records can keep a blank record type.
 
 ## Coverage gaps already known
 
 - US-F001 Playwright now drives Gym Manager Home `epic04LeadRegistrationForm` (#102).
 - Waiver capture Playwright is added in #105. Official pass/fail is that PR's CI run.
 - #104 adds Promo Code smoke and makes the record-type checks fail when New is present but `Primary Waiver` / `Active Member` is not.
-- `Waiver_Record__c` and `Member__c` still have no record types in source or in `chickentightslabs`.
+- #119 added Member and Waiver Record record types in source and on `chickentightslabs`.
 - No Playwright for merchandise sale, check-in, or refund.
 - PR Playwright does not deploy branch UI first.

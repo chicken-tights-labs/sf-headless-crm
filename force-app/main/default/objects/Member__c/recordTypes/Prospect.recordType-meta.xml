@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<RecordType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Prospect</fullName>
+    <active>true</active>
+    <label>Prospect</label>
+    <description
+  >Member who has registered and is not yet a paying active member.</description>
+</RecordType>

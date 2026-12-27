@@ -257,6 +257,26 @@
     <modifyAllRecords>true</modifyAllRecords>
     <viewAllRecords>true</viewAllRecords>
   </objectPermissions>
+  <recordTypeVisibilities>
+    <recordType>Member__c.Prospect</recordType>
+    <visible>true</visible>
+  </recordTypeVisibilities>
+  <recordTypeVisibilities>
+    <recordType>Member__c.Active_Member</recordType>
+    <visible>true</visible>
+  </recordTypeVisibilities>
+  <recordTypeVisibilities>
+    <recordType>Member__c.Former_Member</recordType>
+    <visible>true</visible>
+  </recordTypeVisibilities>
+  <recordTypeVisibilities>
+    <recordType>Waiver_Record__c.Primary_Waiver</recordType>
+    <visible>true</visible>
+  </recordTypeVisibilities>
+  <recordTypeVisibilities>
+    <recordType>Waiver_Record__c.Guardian_Consent</recordType>
+    <visible>true</visible>
+  </recordTypeVisibilities>
   <fieldPermissions>
     <editable>true</editable>
     <field>Booking__c.Booking_Date__c</field>
