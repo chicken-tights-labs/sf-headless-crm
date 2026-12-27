@@ -77,9 +77,19 @@ QA click-through on Boxing Gym CRM Home found that failed Register Walk-In left 
 - Blank Last Name showed `Required fields are missing: [Last Name]` and created no lead
 - A valid save still showed `Lead registered successfully! Lead ID: ...`
 
+## Home walk-in Playwright, 2026-12-18 (#102)
+
+Local: `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e`
+
+- 7 passed
+- 2 skipped
+- 0 failed
+
+US-F001 now fills `epic04LeadRegistrationForm` on Boxing Gym CRM Home. Phone is 10 digits (`5550100100`) because `555-0100` fails `Valid_Phone_Format`. Missing Last Name asserts `Required fields are missing: [Last Name]` and no new `Lead__c`.
+
 ## Coverage gaps already known
 
-- US-F001 Playwright still drives Lead New. Gym Manager Home now hosts `epic04LeadRegistrationForm`.
+- US-F001 Playwright now drives Gym Manager Home `epic04LeadRegistrationForm` (#102).
 - Smoke does not open `Promo_Code__c`.
 - Record-type checks can pass without asserting if the Create button is missing.
 - No Playwright for waiver capture, merchandise sale, check-in, or refund.
