@@ -97,6 +97,25 @@ Happy path asserts `Status__c = Signed` and `Member__c.Waiver_Needed__c = false`
 
 Official result is the PR CI Playwright run for this story. Local Windows command remains `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e`.
 
+## Tighter smoke for Promo Code and record types (#104)
+
+Local: `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e` on 2026-12-27, branch `test/qa-104-tighten-smoke`.
+
+First local run, before record types existed:
+
+- 8 passed
+- 2 failed
+- 2 skipped
+
+`Promo_Code__c` list view opened. Live title: `Recently Viewed | Promo Codes | Salesforce`. Header: `Promo Codes` / `Recently Viewed`.
+
+The two record-type smoke tests failed instead of passing when the UI was missing:
+
+- `Waiver_Record__c has Primary_Waiver record type` — New opened `New Waiver Record`. `Primary Waiver` was not shown.
+- `Member__c has Active_Member record type` — New opened `New Member`. `Active Member` was not shown.
+
+After #119 deployed the record types, PR #120 CI rerun passed Playwright and `validate-and-test`.
+
 ## Member and Waiver Record record types (#119)
 
 Deployed to `chickentightslabs` on 2026-12-27 from branch `feat/qa-119-member-waiver-record-types`.
@@ -110,13 +129,11 @@ Record types now in source and in the org:
 
 API inserts without `RecordTypeId` still succeed. Existing records can keep a blank record type.
 
-`main` smoke still uses the old skip-if-missing record-type checks until #104 / PR #120 merges.
-
 ## Coverage gaps already known
 
 - US-F001 Playwright now drives Gym Manager Home `epic04LeadRegistrationForm` (#102).
 - Waiver capture Playwright is added in #105. Official pass/fail is that PR's CI run.
-- Smoke does not open `Promo_Code__c`.
-- Record-type checks can pass without asserting if the Create button is missing.
+- #104 adds Promo Code smoke and makes the record-type checks fail when New is present but `Primary Waiver` / `Active Member` is not.
+- #119 added Member and Waiver Record record types in source and on `chickentightslabs`.
 - No Playwright for merchandise sale, check-in, or refund.
 - PR Playwright does not deploy branch UI first.
