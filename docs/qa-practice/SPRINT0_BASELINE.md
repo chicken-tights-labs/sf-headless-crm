@@ -97,6 +97,21 @@ Happy path asserts `Status__c = Signed` and `Member__c.Waiver_Needed__c = false`
 
 Official result is the PR CI Playwright run for this story. Local Windows command remains `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e`.
 
+## Member and Waiver Record record types (#119)
+
+Deployed to `chickentightslabs` on 2026-12-27 from branch `feat/qa-119-member-waiver-record-types`.
+
+Record types now in source and in the org:
+
+- `Member__c`: Prospect, Active Member, Former Member
+- `Waiver_Record__c`: Primary Waiver, Guardian Consent
+
+`Boxing_Gym_CRM_Access` grants those five types. Lightning **New** now shows a record-type picker. Local tightened checks: Waiver **New** shows `Primary Waiver`; Member **New** shows `Active Member`.
+
+API inserts without `RecordTypeId` still succeed. Existing records can keep a blank record type.
+
+`main` smoke still uses the old skip-if-missing record-type checks until #104 / PR #120 merges.
+
 ## Coverage gaps already known
 
 - US-F001 Playwright now drives Gym Manager Home `epic04LeadRegistrationForm` (#102).
