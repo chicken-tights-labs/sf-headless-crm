@@ -52,6 +52,43 @@ export async function sfCreate(
   return created.id as string;
 }
 
+export interface SfCreateAttempt {
+  ok: boolean;
+  status: number;
+  id?: string;
+  errorText: string;
+}
+
+/**
+ * POST a record and return the REST result instead of throwing.
+ * Use this when the test expects Salesforce to reject the insert.
+ */
+export async function sfCreateAttempt(
+  session: SalesforceSession,
+  sobject: string,
+  fields: Record<string, unknown>
+): Promise<SfCreateAttempt> {
+  const res = await fetch(`${session.instanceUrl}/services/data/${API_VERSION}/sobjects/${sobject}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${session.accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(fields),
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    return { ok: false, status: res.status, errorText: text };
+  }
+  let id: string | undefined;
+  try {
+    id = text ? (JSON.parse(text).id as string) : undefined;
+  } catch {
+    id = undefined;
+  }
+  return { ok: true, status: res.status, id, errorText: '' };
+}
+
 export async function sfGetRecord<T = any>(
   session: SalesforceSession,
   sobject: string,
