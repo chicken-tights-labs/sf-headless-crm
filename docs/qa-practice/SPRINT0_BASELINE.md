@@ -97,11 +97,28 @@ Happy path asserts `Status__c = Signed` and `Member__c.Waiver_Needed__c = false`
 
 Official result is the PR CI Playwright run for this story. Local Windows command remains `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e`.
 
+## Tighter smoke for Promo Code and record types (#104)
+
+Local: `$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e` on 2026-12-27, branch `test/qa-104-tighten-smoke`.
+
+- 8 passed
+- 2 failed
+- 2 skipped
+
+`Promo_Code__c` list view opened. Live title: `Recently Viewed | Promo Codes | Salesforce`. Header: `Promo Codes` / `Recently Viewed`.
+
+The two record-type smoke tests now fail instead of passing when the UI is missing:
+
+- `Waiver_Record__c has Primary_Waiver record type` — New opens `New Waiver Record`. `Primary Waiver` is not shown.
+- `Member__c has Active_Member record type` — New opens `New Member`. `Active Member` is not shown.
+
+SOQL on `chickentightslabs` found no `RecordType` rows for `Waiver_Record__c` or `Member__c`. `Member__c` has no `RecordTypeId` field. Those types are named in the README and are not in `force-app`. Official CI for this story is expected to stay red until the missing record types are deployed.
+
 ## Coverage gaps already known
 
 - US-F001 Playwright now drives Gym Manager Home `epic04LeadRegistrationForm` (#102).
 - Waiver capture Playwright is added in #105. Official pass/fail is that PR's CI run.
-- Smoke does not open `Promo_Code__c`.
-- Record-type checks can pass without asserting if the Create button is missing.
+- #104 adds Promo Code smoke and makes the record-type checks fail when New is present but `Primary Waiver` / `Active Member` is not.
+- `Waiver_Record__c` and `Member__c` still have no record types in source or in `chickentightslabs`.
 - No Playwright for merchandise sale, check-in, or refund.
 - PR Playwright does not deploy branch UI first.

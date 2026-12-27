@@ -10,16 +10,16 @@ Prove staff journeys in the Boxing Gym CRM Lightning app, keep `main` releasable
 
 ## Layers
 
-| Layer            | Tool                                                  | What it proves                                         | Owner                          |
-| ---------------- | ----------------------------------------------------- | ------------------------------------------------------ | ------------------------------ |
-| LWC unit         | Jest (`npm test`)                                     | Component behavior in isolation                        | Developer, QA reviews          |
-| Apex             | `RunRelevantTests` on PR; targeted `sf apex run test` | Server rules, bulk, and error paths                    | Developer, QA reviews coverage |
-| Smoke E2E        | Playwright `salesforce-smoke.spec.ts`                 | App objects and list views still open                  | QA                             |
-| Story E2E        | Playwright story specs                                | Critical staff click-path plus Salesforce field values | QA                             |
-| QA click-through | Headed browser on the org that has the change         | Screen the PR actually changed                         | QA                             |
-| UAT              | Client script                                         | Business acceptance                                    | Government client              |
-| Regression       | Playwright after Salesforce merge/deploy              | Previously shipped stories still work                  | QA                             |
-| CI lane          | `scripts/ci/classify-lane.mjs`                        | Docs and Playwright-only diffs skip unneeded org work  | Developer, QA reviews          |
+| Layer            | Tool                                                  | What it proves                                                                                                                   | Owner                          |
+| ---------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| LWC unit         | Jest (`npm test`)                                     | Component behavior in isolation                                                                                                  | Developer, QA reviews          |
+| Apex             | `RunRelevantTests` on PR; targeted `sf apex run test` | Server rules, bulk, and error paths                                                                                              | Developer, QA reviews coverage |
+| Smoke E2E        | Playwright `salesforce-smoke.spec.ts`                 | App objects and list views still open, including Promo Code. Record-type checks fail if New or the named record type is missing. | QA                             |
+| Story E2E        | Playwright story specs                                | Critical staff click-path plus Salesforce field values                                                                           | QA                             |
+| QA click-through | Headed browser on the org that has the change         | Screen the PR actually changed                                                                                                   | QA                             |
+| UAT              | Client script                                         | Business acceptance                                                                                                              | Government client              |
+| Regression       | Playwright after Salesforce merge/deploy              | Previously shipped stories still work                                                                                            | QA                             |
+| CI lane          | `scripts/ci/classify-lane.mjs`                        | Docs and Playwright-only diffs skip unneeded org work                                                                            | Developer, QA reviews          |
 
 ## In scope for Sprint 0 / Sprint 1
 

@@ -9,8 +9,8 @@
  * Run:
  *   npm run test:e2e
  */
-import { test, expect } from '@playwright/test';
-import { gotoObjectHome, listViewTitle, newButton } from '../support/lightning';
+import { test, expect, type Page } from '@playwright/test';
+import { VISIBLE_PAGE_HEADER, gotoObjectHome, listViewTitle, newButton } from '../support/lightning';
 
 const TARGET_OBJECTS = [
   'Franchise_Location__c',
@@ -93,6 +93,17 @@ test.describe('Salesforce Headless CRM — Smoke Tests', () => {
     await expect(newButton(page)).toBeVisible({ timeout: 15000 });
   });
 
+  test('Promo_Code__c list view loads', async ({ page }) => {
+    // Live title on chickentightslabs (2026-12-27):
+    // "Recently Viewed | Promo Codes | Salesforce"
+    // Header text is "Promo Codes" then "Recently Viewed".
+    await gotoObjectHome(page, 'Promo_Code__c');
+    await expect(page.locator(VISIBLE_PAGE_HEADER).first()).toBeVisible();
+    expect(await page.title()).toContain('Promo Codes');
+    expect(await listViewTitle(page)).toBe('Recently Viewed');
+    await expect(newButton(page)).toBeVisible({ timeout: 15000 });
+  });
+
   test('Deployed list views render (Active Members, This Week\'s Classes)', async ({ page }) => {
     // These two list views ship as metadata (Member__c.Active_Members,
     // Scheduled_Session__c.This_Weeks_Classes) and are addressed by developer
@@ -106,27 +117,50 @@ test.describe('Salesforce Headless CRM — Smoke Tests', () => {
   });
 
   test('Waiver_Record__c has Primary_Waiver record type', async ({ page }) => {
-    await gotoObjectHome(page, 'Waiver_Record__c');
-
-    const createBtn = page.locator('button[data-id="CreateOverride-Waiver_Record__c"]');
-    if ((await createBtn.count()) > 0) {
-      await createBtn.click();
-      const recordTypeOption = page.locator('text=Primary Waiver');
-      await expect(recordTypeOption).toBeVisible({ timeout: 5000 });
-    }
+    await assertRecordTypeOnCreate(page, 'Waiver_Record__c', 'Primary Waiver');
   });
 
   test('Member__c has Active_Member record type', async ({ page }) => {
-    await gotoObjectHome(page, 'Member__c');
-
-    const createBtn = page.locator('button[data-id="CreateOverride-Member__c"]');
-    if ((await createBtn.count()) > 0) {
-      await createBtn.click();
-      const recordTypeOption = page.locator('text=Active Member');
-      await expect(recordTypeOption).toBeVisible({ timeout: 5000 });
-    }
+    await assertRecordTypeOnCreate(page, 'Member__c', 'Active Member');
   });
 });
+
+/**
+ * Record-type smoke must fail when the create control or the named record type
+ * is missing. The previous checks looked for `CreateOverride-*` and skipped the
+ * assertion when that button was absent, so they passed without proving anything.
+ *
+ * Lightning in this org uses the list-view New button. After New, the named
+ * record type must be visible. chickentightslabs currently has no
+ * Primary_Waiver or Active_Member record types, so these tests are expected to
+ * fail until those types are deployed.
+ */
+async function assertRecordTypeOnCreate(
+  page: Page,
+  objectApiName: string,
+  recordTypeLabel: string
+): Promise<void> {
+  await gotoObjectHome(page, objectApiName);
+
+  const createBtn = newButton(page);
+  await expect(
+    createBtn,
+    `${objectApiName} list view is missing the New/Create control`
+  ).toBeVisible({ timeout: 15000 });
+  await createBtn.click();
+
+  try {
+    await expect(
+      page.getByText(recordTypeLabel, { exact: true }),
+      `${objectApiName} create flow did not show record type "${recordTypeLabel}"`
+    ).toBeVisible({ timeout: 10000 });
+  } finally {
+    const cancel = page.getByRole('button', { name: 'Cancel', exact: true });
+    if ((await cancel.count()) > 0) {
+      await cancel.first().click({ timeout: 5000 }).catch(() => undefined);
+    }
+  }
+}
 
 test.describe('Salesforce Headless CRM — Business Rule Tests', () => {
   test('Cannot book class without waiver (validation rule)', async () => {
