@@ -11,7 +11,7 @@ Issue: #59. Kanban: `t-5d0a078d19f4`.
 | Create engine  | `EPIC04_WaiverCapture_Controller.captureWaiver` inserts `Waiver_Record__c` with `Status__c = Signed` |
 | Signature file | PNG stored as `ContentVersion` linked to the waiver                                                  |
 | Member update  | Sets `Waiver_Needed__c = false` and `Waiver_Signed__c` to the new waiver                             |
-| Placement      | Highlights panel on `Member_Record_Page` and `Lead_Record_Page`                                      |
+| Placement      | Highlights panel on `Member_Record_Page` and `Lead_Record_Page`. Those panels must set `enableActionsConfiguration` so Lightning uses the page action list instead of the default object actions. |
 | Tests          | `EPIC04_WaiverCapture_Test`; Jest for the LWC save guard                                             |
 
 ## Flow of the button

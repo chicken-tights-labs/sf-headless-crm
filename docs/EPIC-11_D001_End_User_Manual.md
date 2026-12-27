@@ -172,7 +172,7 @@ A trial waiver that was signed on the lead and copied at conversion counts. Any 
 
 ## Front desk: capture a digital waiver
 
-**Verified from source.** On a Member or Lead record, **Capture Waiver** opens the signature pad (`epic04CaptureDigitalWaiver`).
+**Verified from source.** On a Member or Lead record, **Capture Waiver** is a highlights-panel action and opens the signature pad (`epic04CaptureDigitalWaiver`). If the record shows only default actions such as **New Contact** or **New Case**, the Lightning page is not using its configured action list.
 
 1. Open the Member or Lead (Franchise Location must be set).
 2. Click **Capture Waiver**.
