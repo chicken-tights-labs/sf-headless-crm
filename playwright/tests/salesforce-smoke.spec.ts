@@ -11,6 +11,20 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { VISIBLE_PAGE_HEADER, gotoObjectHome, listViewTitle, newButton } from '../support/lightning';
+import { resolveSalesforceSession } from '../support/salesforceSession';
+import { sfCreateAttempt, sfDelete, sfQuery } from '../support/restClient';
+import {
+  ensureIsolationSeedData,
+  ensureWaiverBlockSeedData,
+  QA_FRANCHISE_LOCATION_B_NAME,
+  QA_FRANCHISE_LOCATION_NAME,
+  QA_ISOLATION_MEMBER_A_NAME,
+  QA_ISOLATION_MEMBER_B_NAME,
+  QA_NO_WAIVER_MEMBER_NAME,
+  QA_WAIVER_BLOCK_SESSION_NAME,
+} from '../support/seedData';
+
+const MSG_MISSING_WAIVER = 'Cannot book class — member does not have a valid signed waiver';
 
 const TARGET_OBJECTS = [
   'Franchise_Location__c',
@@ -163,14 +177,101 @@ async function assertRecordTypeOnCreate(
 }
 
 test.describe('Salesforce Headless CRM — Business Rule Tests', () => {
-  test('Cannot book class without waiver (validation rule)', async () => {
-    // "Cannot book classes without signed waiver" — needs Booking__c + Waiver_Record__c
-    // seed data wired up before this can assert anything real.
-    test.skip(true, 'Requires full org setup with record data');
+  test('Cannot book class without waiver', async () => {
+    // The org blocks this with EPIC01_BookingWaiverGuard (Apex trigger), not a
+    // validation rule. Named seed only; do not reuse the waiver-capture member.
+    const session = resolveSalesforceSession();
+    const seed = await ensureWaiverBlockSeedData(session);
+
+    const member = await sfQuery<{
+      Id: string;
+      Status__c: string;
+      Waiver_Signed__c: string | null;
+    }>(
+      session,
+      `SELECT Id, Status__c, Waiver_Signed__c FROM Member__c WHERE Id = '${seed.memberId}'`
+    );
+    expect(member, `${QA_NO_WAIVER_MEMBER_NAME} was not seeded`).toHaveLength(1);
+    expect(member[0].Status__c).toBe('Active');
+    expect(member[0].Waiver_Signed__c).toBeNull();
+
+    const signedWaivers = await sfQuery<{ Id: string }>(
+      session,
+      `SELECT Id FROM Waiver_Record__c WHERE Member__c = '${seed.memberId}' AND Status__c = 'Signed' AND (Expiration_Date__c = null OR Expiration_Date__c >= TODAY)`
+    );
+    expect(signedWaivers, `${QA_NO_WAIVER_MEMBER_NAME} still has a Signed unexpired waiver`).toHaveLength(0);
+
+    const scheduled = await sfQuery<{ Id: string; Max_Capacity__c: number; Session_Status__c: string }>(
+      session,
+      `SELECT Id, Max_Capacity__c, Session_Status__c FROM Scheduled_Session__c WHERE Id = '${seed.sessionId}'`
+    );
+    expect(scheduled, `${QA_WAIVER_BLOCK_SESSION_NAME} was not seeded`).toHaveLength(1);
+    expect(scheduled[0].Session_Status__c).toBe('Scheduled');
+
+    const existingBookings = await sfQuery<{ Id: string }>(
+      session,
+      `SELECT Id FROM Booking__c WHERE Scheduled_Session__c = '${seed.sessionId}'`
+    );
+    expect(
+      existingBookings.length,
+      `${QA_WAIVER_BLOCK_SESSION_NAME} has no remaining capacity`
+    ).toBeLessThan(scheduled[0].Max_Capacity__c);
+
+    const attempt = await sfCreateAttempt(session, 'Booking__c', {
+      Name: `QA Waiver Block ${seed.memberId}`,
+      Member__c: seed.memberId,
+      Scheduled_Session__c: seed.sessionId,
+      Franchise_Location__c: seed.franchiseLocationId,
+      Status__c: 'Confirmed',
+      Booking_Date__c: new Date().toISOString(),
+    });
+
+    if (attempt.ok && attempt.id) {
+      await sfDelete(session, 'Booking__c', attempt.id);
+    }
+
+    expect(attempt.ok, 'Booking insert succeeded for a member with no signed waiver').toBe(false);
+    expect(attempt.errorText).toContain(MSG_MISSING_WAIVER);
+
+    const leftover = await sfQuery<{ Id: string }>(
+      session,
+      `SELECT Id FROM Booking__c WHERE Member__c = '${seed.memberId}' AND Scheduled_Session__c = '${seed.sessionId}'`
+    );
+    expect(leftover, 'A Booking remained after the rejected insert').toHaveLength(0);
   });
 
   test('Franchise isolation works across locations', async () => {
-    // Data segregation by Franchise_Location__c — needs multi-location seed data.
-    test.skip(true, 'Requires full org setup with multi-location records');
+    // chickentightslabs isolation is a Home Location lookup, not sharing.
+    // Custom objects are Public Read/Write, source has no sharing rules, and
+    // this suite logs in as the CLI admin. A location-filtered query is the
+    // rule this org can actually prove.
+    const session = resolveSalesforceSession();
+    const seed = await ensureIsolationSeedData(session);
+
+    const bothMembers = await sfQuery<{ Id: string; Name: string; Home_Location__c: string }>(
+      session,
+      `SELECT Id, Name, Home_Location__c FROM Member__c WHERE Name IN ('${QA_ISOLATION_MEMBER_A_NAME}', '${QA_ISOLATION_MEMBER_B_NAME}')`
+    );
+    expect(bothMembers, 'Named isolation members were not both visible to the admin session').toHaveLength(2);
+
+    const locationAMembers = await sfQuery<{ Id: string; Name: string }>(
+      session,
+      `SELECT Id, Name FROM Member__c WHERE Home_Location__c = '${seed.locationAId}' AND Name IN ('${QA_ISOLATION_MEMBER_A_NAME}', '${QA_ISOLATION_MEMBER_B_NAME}')`
+    );
+    expect(locationAMembers.map((row) => row.Name)).toContain(QA_ISOLATION_MEMBER_A_NAME);
+    expect(
+      locationAMembers.map((row) => row.Name),
+      `${QA_ISOLATION_MEMBER_B_NAME} was treated as a ${QA_FRANCHISE_LOCATION_NAME} member`
+    ).not.toContain(QA_ISOLATION_MEMBER_B_NAME);
+
+    const locationBMembers = await sfQuery<{ Id: string; Name: string }>(
+      session,
+      `SELECT Id, Name FROM Member__c WHERE Home_Location__c = '${seed.locationBId}' AND Name IN ('${QA_ISOLATION_MEMBER_A_NAME}', '${QA_ISOLATION_MEMBER_B_NAME}')`
+    );
+    expect(locationBMembers.map((row) => row.Name)).toContain(QA_ISOLATION_MEMBER_B_NAME);
+    expect(
+      locationBMembers.map((row) => row.Name),
+      `${QA_ISOLATION_MEMBER_A_NAME} was treated as a ${QA_FRANCHISE_LOCATION_B_NAME} member`
+    ).not.toContain(QA_ISOLATION_MEMBER_A_NAME);
   });
 });

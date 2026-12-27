@@ -137,3 +137,34 @@ API inserts without `RecordTypeId` still succeed. Existing records can keep a bl
 - #119 added Member and Waiver Record record types in source and on `chickentightslabs`.
 - No Playwright for merchandise sale, check-in, or refund.
 - PR Playwright does not deploy branch UI first.
+
+## Waiver-block and franchise-isolation smoke (#103)
+
+Named seed only. Do not use Lexington demo records.
+
+Waiver block:
+
+- Member: `Chicken Tights QA NoWaiver Member (E2E)` at `Chicken Tights — QA Gym (E2E)`, Active, no Signed unexpired waiver.
+- Session: `Chicken Tights QA Waiver-Block Session (E2E)` with remaining capacity.
+- REST `Booking__c` insert is rejected with `Cannot book class — member does not have a valid signed waiver`.
+- No `Booking__c` remains for that attempt.
+- Enforcement is `EPIC01_BookingWaiverGuard`, not a validation rule.
+
+Franchise isolation:
+
+- Locations: `Chicken Tights — QA Gym (E2E)` and `Chicken Tights — QA Gym B (E2E)`.
+- Members: `Chicken Tights QA Isolation A (E2E)` and `Chicken Tights QA Isolation B (E2E)`.
+- A `Home_Location__c` query for Gym A does not return the Gym B member, and the reverse.
+- This is a lookup convention. `chickentightslabs` keeps Public Read/Write, has no sharing rules in source, and Playwright uses the CLI admin session, so the suite does not prove that location B records are hidden.
+
+Local on 2026-12-27, branch `test/qa-103-waiver-isolation-smoke`, alias `chickentightslabs`:
+
+```powershell
+$env:SF_TARGET_ORG = "chickentightslabs"; npm run test:e2e
+```
+
+- 12 passed
+- 0 skipped
+- 0 failed
+
+Official result is the PR CI Playwright run for this story.
