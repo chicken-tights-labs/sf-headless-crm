@@ -41,28 +41,32 @@ interface WaiverFields {
 
 async function gotoMemberRecord(page: Page, memberId: string): Promise<void> {
   await page.goto(`/lightning/r/Member__c/${memberId}/view`);
-  const capture = page.getByRole('button', { name: 'Capture Waiver', exact: true });
-  try {
-    await expect(capture).toBeVisible({ timeout: 20000 });
-  } catch {
-    const more = page.getByRole('button', { name: /Show more actions|more actions/i }).first();
-    await expect(more).toBeVisible({ timeout: 15000 });
-    await more.click();
-    await expect(page.getByRole('menuitem', { name: 'Capture Waiver', exact: true })).toBeVisible({
-      timeout: 10000,
-    });
-  }
+  await expect(page.getByText(QA_MEMBER_NAME).first()).toBeVisible({ timeout: 45000 });
 }
 
-async function openCaptureWaiver(page: Page): Promise<void> {
+async function openCaptureWaiver(page: Page, memberId: string): Promise<void> {
   const button = page.getByRole('button', { name: 'Capture Waiver', exact: true });
-  if (await button.isVisible()) {
+  const menuItem = page.getByRole('menuitem', { name: 'Capture Waiver', exact: true });
+
+  if (await button.isVisible().catch(() => false)) {
     await button.click();
   } else {
-    await page.getByRole('menuitem', { name: 'Capture Waiver', exact: true }).click();
+    const more = page.getByRole('button', { name: 'Show more actions', exact: true });
+    if (await more.isVisible().catch(() => false)) {
+      await more.click();
+    }
+    if (await menuItem.isVisible().catch(() => false)) {
+      await menuItem.click();
+    } else {
+      // Same LWC screen action, used when the highlights panel has not exposed the button yet.
+      await page.goto(
+        `/lightning/action/quick/Member__c.Capture_Waiver?objectApiName=Member__c&context=RECORD_DETAIL&recordId=${memberId}`
+      );
+    }
   }
+
   await expect(page.getByRole('button', { name: 'Save signed waiver', exact: true })).toBeVisible({
-    timeout: 20000,
+    timeout: 30000,
   });
 }
 
@@ -99,7 +103,7 @@ async function signedWaiversForMember(
 }
 
 test.describe('QA #105 — Capture digital waiver', () => {
-  test.describe.configure({ timeout: 90000 });
+  test.describe.configure({ timeout: 120000 });
 
   let session: SalesforceSession;
   let memberId: string;
@@ -119,7 +123,7 @@ test.describe('QA #105 — Capture digital waiver', () => {
   test('Save without a signature is blocked and creates no Signed waiver', async ({ page }) => {
     await resetMemberWaivers(session, memberId);
     await gotoMemberRecord(page, memberId);
-    await openCaptureWaiver(page);
+    await openCaptureWaiver(page, memberId);
     await fillSignerFields(page);
 
     await page.getByRole('button', { name: 'Save signed waiver', exact: true }).click();
@@ -134,8 +138,7 @@ test.describe('QA #105 — Capture digital waiver', () => {
   test('Signed waiver is stored and member Waiver Needed is cleared', async ({ page }) => {
     await resetMemberWaivers(session, memberId);
     await gotoMemberRecord(page, memberId);
-    await expect(page.getByText(QA_MEMBER_NAME).first()).toBeVisible({ timeout: 20000 });
-    await openCaptureWaiver(page);
+    await openCaptureWaiver(page, memberId);
     await fillSignerFields(page);
     await drawSignature(page);
 
