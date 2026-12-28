@@ -46,3 +46,14 @@ or
 Failed AC:
 What I saw:
 ```
+
+After `[PO] UAT Approved`, Brett merges and replies:
+
+```markdown
+[RE] Merged
+**PR:**
+**Merge commit:**
+**Post-merge CD run:**
+```
+
+After `[PO] UAT Rejected`, the story returns to In QA. Brett does not merge.

@@ -12,9 +12,10 @@ Solo Scrum lab for this repo. You are the QA lead. Cursor plays the other roles 
 | Solution architect                | Cursor                                      | Objects, fields, FLS, `Boxing_Gym_CRM_Access`                                                   | Sign UAT                                 |
 | Developer                         | Cursor                                      | Feature branch and PR                                                                           | Merge their own untested UI change       |
 | Scrum master                      | Cursor                                      | Sprint goal, Ready/Done, blockers, ceremony notes                                               | Write code, change AC, or sign UAT       |
-| Product owner / government client | You walk UAT; Cursor writes `[PO]` comments | Approve or reject UAT; only this role releases toward production                                | Debug Playwright logs                    |
+| Release engineer (Brett)          | Cursor                                      | Branches and squash-merges to `main` after `[PO] UAT Approved`; posts merge and CD evidence     | Sign UAT or merge on a QA pass alone     |
+| Product owner / government client | You walk UAT; Cursor writes `[PO]` comments | Approve or reject UAT; judge whether the feature works                                          | Merge, manage Git, or debug Playwright   |
 
-Every GitHub comment starts with a role tag: `[QA]`, `[BA1]`, `[BA2]`, `[SA]`, `[DEV]`, `[SM]`, `[PO]`.
+Every GitHub comment starts with a role tag: `[QA]`, `[BA1]`, `[BA2]`, `[SA]`, `[DEV]`, `[SM]`, `[RE]`, `[PO]`.
 
 ## Git
 
@@ -22,7 +23,9 @@ Every GitHub comment starts with a role tag: `[QA]`, `[BA1]`, `[BA2]`, `[SA]`, `
 - Start from a fresh `main`.
 - One story, one branch, one PR.
 - Branch names: `feat/EPICxx-USxx-short-name`, `test/qa-...`, `fix/qa-...`, or `docs/qa-...`.
-- Open a PR. Wait for `validate-and-test`, QA sign-off, and government-client UAT approval. Then squash-merge.
+- Open a PR. Wait for `validate-and-test`, QA sign-off, and government-client UAT approval. Then Brett squash-merges.
+- `tests confirmed` in chat is a QA pass. It moves the story to Ready for UAT and does not merge.
+- `[PO] UAT Approved` is the only merge trigger. `[PO] UAT Rejected` returns the story to In QA.
 - Human click-through instructions live in [`docs/qa-story-review.md`](../qa-story-review.md). Every PR Manual test names the org alias and exact Lightning URL.
 - After merge: `git checkout main` and `git pull --ff-only origin main`.
 - No force-push, no `gh pr merge --admin`, no skipped hooks.
@@ -31,7 +34,7 @@ Every GitHub comment starts with a role tag: `[QA]`, `[BA1]`, `[BA2]`, `[SA]`, `
 
 `In QA` → `Ready for UAT` → `In UAT` → `UAT Approved` → `Released`
 
-A failed UAT returns to `In QA`. QA pass means Ready for UAT, not Done. Client approval means Ready for Release. In this lab, release is squash-merge to `main` plus the post-merge deploy. Do not deploy to a Salesforce production org unless one is later confirmed.
+A failed UAT returns to `In QA`. QA pass means Ready for UAT, not Done. Client approval means Ready for Release. In this lab, release is Brett's squash-merge to `main` plus the post-merge deploy. Do not deploy to a Salesforce production org unless one is later confirmed.
 
 ## Definition of Ready
 
@@ -46,7 +49,7 @@ A failed UAT returns to `In QA`. QA pass means Ready for UAT, not Done. Client a
 - `validate-and-test` is green. Salesforce PRs include the dry-run and Playwright. Docs-only PRs skip those org jobs on purpose.
 - QA posted pass/fail against each AC and handed the story to the product owner.
 - The government client walked UAT and approved every acceptance criterion.
-- PR squash-merged to `main` only after that approval.
+- Brett squash-merged the PR to `main` only after that approval.
 - Post-merge checks match the lane: Salesforce merges deploy and rerun Playwright; docs-only merges skip deploy; Playwright-only merges rerun Playwright without a metadata deploy.
 - Defects have a regression test, or a written reason they stay manual.
 

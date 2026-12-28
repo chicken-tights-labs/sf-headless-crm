@@ -6,14 +6,14 @@
 
 ## 1. Roles
 
-| Role              | Who                                                  | Responsibility                                                  |
-| ----------------- | ---------------------------------------------------- | --------------------------------------------------------------- |
-| **Issue Creator** | Hermes (via auto-ticket-creator) or Cursor           | Converts EPIC stories → GitHub issue + kanban card              |
-| **Implementer**   | Cursor (Agent mode)                                  | All `@platform:cursor` stories                                  |
-| **Hermes Worker** | Hermes                                               | Non-`@platform:cursor` stories (auto-spawned)                   |
-| **Reviewer**      | Maria (manual) or Cursor                             | PR review — `needs-review` label gates merge                    |
-| **Merger**        | Maria; Hermes for its own non-`@platform:cursor` PRs | Merges PR to `main` once CI is green                            |
-| **Deployer**      | Hermes (post-merge)                                  | `git pull` + `sf project deploy start` to scratch org / dev org |
+| Role              | Who                                                                                       | Responsibility                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Issue Creator** | Hermes (via auto-ticket-creator) or Cursor                                                | Converts EPIC stories → GitHub issue + kanban card                                    |
+| **Implementer**   | Cursor (Agent mode)                                                                       | All `@platform:cursor` stories                                                        |
+| **Hermes Worker** | Hermes                                                                                    | Non-`@platform:cursor` stories (auto-spawned)                                         |
+| **Reviewer**      | Maria (manual) or Cursor                                                                  | PR review — `needs-review` label gates merge                                          |
+| **Merger**        | Brett (Release Engineer, played by Cursor); Hermes for its own non-`@platform:cursor` PRs | Brett squash-merges to `main` after `[PO] UAT Approved` and green `validate-and-test` |
+| **Deployer**      | Hermes (post-merge)                                                                       | `git pull` + `sf project deploy start` to scratch org / dev org                       |
 
 ## 2. State Machine
 
@@ -179,7 +179,7 @@ When Hermes finishes or fixes work, add a comment on the GitHub issue covering:
 - **Required status checks ARE enforced.** A red `validate-and-test` blocks the merge button. This is the only automated gate.
 - **Never `gh pr merge --admin`** for a routine merge. With approvals at 0, there is nothing to bypass. Reserve `--admin` for a true service outage, with a retro issue afterward.
 - **Why 0 approvals**: `chicken-tights-labs` is a single GitHub User account and the sole collaborator.
-- **Merge split**: Hermes may merge its own non-`@platform:cursor` PRs once CI is green. Maria merges `@platform:cursor` PRs and anything changing branch protection, CI, or this policy.
+- **Merge split**: Hermes may merge its own non-`@platform:cursor` PRs once CI is green. Brett (Release Engineer) merges every other PR, including `@platform:cursor` PRs and anything changing branch protection, CI, or this policy, only after Maria as product owner / government client replies `[PO] UAT Approved`. A QA pass (`tests confirmed`) is not a merge trigger.
 
 ## 11. Principles (Restored from .cursorrules)
 
@@ -211,7 +211,7 @@ both lanes; exceptions need Maria's sign-off.
   check) before claiming work finished.
 - **Human review uses `docs/qa-story-review.md`.** Every PR and the chat
   handoff must name the org alias, exact Lightning URL, and story checklist.
-  Do not merge on green CI alone.
+  Do not merge on green CI alone. Brett merges only after `[PO] UAT Approved`.
 
 ## 12. Documentation Drafts (EPIC-11)
 
