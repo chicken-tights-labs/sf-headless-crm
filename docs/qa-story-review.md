@@ -15,9 +15,11 @@ GitHub issue (one story)
   → feature branch + PR (one PR)
     → CI green (`validate-and-test`; Salesforce PRs also dry-run and Playwright)
     → branch UI deployed to the review org (required for Lightning changes)
-      → YOU: Manual test on this PR only
-        → chat: "tests confirmed" / "looks good, merge" / "merge it"
-          → agent squash-merges (not on CI alone)
+      → YOU as QA: Manual test on this PR only
+        → chat: "tests confirmed" (QA pass → Ready for UAT, no merge)
+          → YOU as government client: UAT
+            → chat: "[PO] UAT Approved" or "[PO] UAT Rejected"
+              → Brett (Release Engineer) squash-merges only after UAT Approved
 ```
 
 | Layer                | What you use                                                     |
@@ -114,13 +116,16 @@ Story review
 - [ ] Note anything broken or unclear in chat (do not merge yet)
 ```
 
-When every checklist item passes, reply in the agent chat with one of:
+When every checklist item passes, reply in the agent chat:
 
-- `tests confirmed`
-- `looks good, merge`
-- `merge it`
+- `tests confirmed` — QA pass. The story moves to Ready for UAT. Nothing merges.
 
-The agent then squash-merges. **Do not** treat green CI alone as approval.
+Then, as the government client, walk UAT and reply:
+
+- `[PO] UAT Approved` — Brett (Release Engineer) confirms `validate-and-test` is green and the branch is mergeable, squash-merges, and reports the merge commit and CD run.
+- `[PO] UAT Rejected` with the failed AC and what you saw — the story returns to In QA. Brett does not merge.
+
+**Do not** treat green CI or a QA pass alone as approval to merge.
 
 If something fails, say what failed (URL, button, expected vs actual). The agent fixes on the same PR. After the next deploy of that branch, re-run only the failed steps.
 
@@ -143,7 +148,7 @@ If something fails, say what failed (URL, button, expected vs actual). The agent
 
 1. Every PR includes a **Manual test** section: org alias, exact URL, whether this branch is deployed, and a story checklist.
 2. The chat message that asks you to validate repeats that URL, alias, and checklist.
-3. One story per PR; wait for your confirm before merge.
+3. One story per PR. Brett waits for `[PO] UAT Approved` before merge.
 4. Link this playbook: `docs/qa-story-review.md`.
 5. Never paste secrets or login OTPs.
 

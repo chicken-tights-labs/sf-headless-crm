@@ -5,7 +5,7 @@ alwaysApply: true
 
 # PR manual-test handoff (required)
 
-This repo is **one story per PR**. Do not merge until the human confirms manual story tests. Every PR description **and** the chat handoff that asks for that confirmation must include a **Manual test** section with the org alias, exact URL, and click path — not vague “test the org” notes.
+This repo is **one story per PR**. Do not merge until the government client approves UAT. Every PR description **and** the chat handoff that asks for that confirmation must include a **Manual test** section with the org alias, exact URL, and click path — not vague “test the org” notes.
 
 **Human playbook:** [`docs/qa-story-review.md`](docs/qa-story-review.md). There is no Vercel Preview. PR CI Playwright does **not** deploy branch Lightning UI.
 
@@ -39,7 +39,7 @@ Use this structure. Adapt the story steps. Keep the org alias and URL explicit.
 4. Confirm the target org alias before any deploy. On this PC the default is `chickentightslabs`. Do not invent aliases. Warn before deploying to this shared Developer Edition org.
 5. Story checklist must be **specific**: URL, app name, tab, button labels, field values, expected UI text.
 6. Never print auth URLs, access tokens, `SFDX_AUTH_URL`, or Playwright `.auth` files.
-7. After the human says `tests confirmed` / `looks good, merge` / `merge it`, then merge. Do not merge on green CI alone.
+7. `tests confirmed` is a QA pass: move the story to Ready for UAT and do not merge. Merge only as Brett (Release Engineer, `[RE]`) after the human replies `[PO] UAT Approved`, `validate-and-test` is green, and the branch is mergeable. `[PO] UAT Rejected` returns the story to In QA. Do not merge on green CI alone.
 8. QA practice: do not sign UAT for the government client. QA pass is Ready for UAT, not Done.
 
 ## Related
